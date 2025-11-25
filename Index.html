@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPI Banking Dashboard - Estrazione Diretta PDF</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    body { font-family: Inter, Arial, sans-serif; margin:0; background:#f6f8f9; color:#13343b; }
+    .container { max-width:1100px; margin:36px auto; padding:30px; background:#fff; border-radius:14px; box-shadow:0 2px 12px #0001; }
+    h1 { margin-top:0; font-size:2.2rem; margin-bottom:8px; }
+    .subtitle { color:#626c71; margin-bottom:24px; font-size:1.07rem; }
+    .upload-section { background:#fcfcf9; padding:22px 30px; border-radius:10px; box-shadow:0 2px 8px #0002; margin-bottom:24px; }
+    .upload-title { font-size:1.1rem; font-weight:600; margin:0 0 16px 0; }
+    .row-flex { display: flex; gap: 18px; flex-wrap:wrap; align-items:flex-end; }
+    label { font-weight:500; font-size:1rem; display:flex; flex-direction:column; }
+    label span { font-size:0.9rem; color:#626c71; margin-bottom:4px; }
+    input, select { padding:8px 12px; border-radius:6px; border:1px solid #bbb; font-size:1rem; background:#fff; }
+    input[type="number"] { max-width:110px; }
+    input[type="file"] { padding:4px; }
+    .btn { background: #21808d; color: #fff; border: none; padding: 9px 21px; border-radius: 6px; font-weight:600; font-size:1rem; cursor:pointer; transition:0.2s; }
+    .btn:hover { background: #1d7480; }
+    .btn:active { opacity:0.9; }
+    #extractLog { font-size:0.93rem; color:#626c71; margin-top:12px; min-height:20px; }
+    .log-success { color: #21808d; font-weight:600; }
+    .log-error { color: #c0152f; font-weight:600; }
+    .filter-row { display:flex; gap:18px; margin-bottom:16px; align-items:flex-end; flex-wrap:wrap; }
+    .filter-row label { margin:0; }
+    .filter-row .btn { margin-left:auto; }
+    .kpi-table { border-collapse: collapse; width: 100%; margin-top: 24px; }
+    .kpi-table th, .kpi-table td { border: 1px solid #e7e7e7; text-align: center; padding: 10px 8px; font-size:0.95rem; }
+    .kpi-table th { background: #f6f8f9; color:#21808d; font-weight:600; }
+    .kpi-table tbody tr:hover { background:#fcfcf9; }
+    .kpi-table td { color:#13343b; }
+    .empty-msg { text-align:center; padding:20px; color:#c0152f; font-style:italic; }
+    @media (max-width:900px) { 
+      .container { padding:16px; }
+      .kpi-table th, .kpi-table td { padding:6px 4px; font-size:0.85rem; }
+      .row-flex, .filter-row { flex-direction:column; gap:12px; }
+      .filter-row .btn { margin-left:0; width:100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>📊 KPI Banking Dashboard</h1>
+  <p class="subtitle">Carica bilanci bancari in PDF e confronta fino a 10 KPI direttamente dai dati ufficiali</p>
+
+  <!-- SEZIONE UPLOAD -->
+  <div class="upload-section">
+    <h3 class="upload-title">📄 Carica Bilancio Bancario</h3>
+    <form id="uploadForm" class="row-flex">
+      <label style="flex:1; min-width:200px;">
+        <span>Bilancio PDF *</span>
+        <input type="file" id="pdfFile" accept=".pdf" required>
+      </label>
+      <label style="flex:1; min-width:180px;">
+        <span>Nome Banca *</span>
+        <input type="text" id="bankName" placeholder="es. Banca UniCredit" required>
+      </label>
+      <label style="flex:1; min-width:120px;">
+        <span>Anno Bilancio *</span>
+        <input type="number" id="yearRef" placeholder="2024" min="2000" max="2099" required>
+      </label>
+      <button class="btn" type="submit">⬆️ Carica & Estrai</button>
+    </form>
+    <div id="extractLog"></div>
+  </div>
+
+  <!-- SEZIONE FILTRI -->
+  <div class="filter-row">
+    <label style="flex:1; min-width:150px;">
+      <span>Filtra per Anno</span>
+      <select id="yearFilter"><option value="all">Tutti gli anni</option></select>
+    </label>
+    <label style="flex:1; min-width:150px;">
+      <span>Filtra per Banca</span>
+      <select id="bankFilter"><option value="all">Tutte le banche</option></select>
+    </label>
+    <button class="btn" id="exportCSV">📥 Esporta CSV</button>
+  </div>
+
+  <!-- TABELLA KPI -->
+  <h2 style="margin-top:32px; margin-bottom:16px; font-size:1.5rem;">📈 KPI Comparativi</h2>
+  <div style="overflow-x:auto;">
+    <table class="kpi-table" id="kpiTable">
+      <thead>
+        <tr>
+          <th>Banca</th>
+          <th>Anno</th>
+          <th>Totale Attivo</th>
+          <th>Totale Passivo</th>
+          <th>Patrimonio Netto</th>
+          <th>Risultato Netto</th>
+          <th>Cost/Income Ratio</th>
+          <th>NPL Ratio</th>
+          <th>ROE</th>
+          <th>Tier 1</th>
+          <th
